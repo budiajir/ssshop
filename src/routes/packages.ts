@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { db } from '../db/index.js';
 import { packagePurchases, bookings } from '../db/schema.js';
 import { eq, and, sql } from 'drizzle-orm';
-import { getSessionsForDay, isOpenDay, MAX_QUOTA } from './sessions.js';
+import { resolveScheduleForDate, MAX_QUOTA } from './sessions.js';
 import { generateTicketId, ADDON_SHOES, ADDON_CHALK } from './bookings.js';
 
 const router = Router();
@@ -122,11 +122,11 @@ router.post('/', async (req: Request, res: Response) => {
 
     if (bookFirstSession && firstSessionDate && firstSessionIndex !== undefined) {
       const dateObj = new Date(firstSessionDate + 'T00:00:00');
-      const dayOfWeek = dateObj.getDay();
-
-      if (isOpenDay(dayOfWeek)) {
-        const sessions = getSessionsForDay(dayOfWeek);
-        const session = sessions.find(s => s.index === firstSessionIndex);
+      if (!isNaN(dateObj.getTime())) {
+        const schedule = await resolveScheduleForDate(firstSessionDate);
+        const session = schedule.isOpen
+          ? schedule.sessions.find(s => s.index === firstSessionIndex)
+          : undefined;
 
         if (session) {
           // Check slot availability
@@ -318,15 +318,18 @@ router.post('/redeem', async (req: Request, res: Response) => {
 
     // 2. Validate session availability
     const dateObj = new Date(date + 'T00:00:00');
-    const dayOfWeek = dateObj.getDay();
+    if (isNaN(dateObj.getTime())) {
+      res.status(400).json({ error: 'Format tanggal tidak valid' });
+      return;
+    }
 
-    if (!isOpenDay(dayOfWeek)) {
+    const schedule = await resolveScheduleForDate(date);
+    if (!schedule.isOpen) {
       res.status(400).json({ error: 'Hari terpilih tutup' });
       return;
     }
 
-    const sessions = getSessionsForDay(dayOfWeek);
-    const session = sessions.find(s => s.index === sessionIndex);
+    const session = schedule.sessions.find(s => s.index === sessionIndex);
     if (!session) {
       res.status(400).json({ error: 'Sesi tidak valid untuk hari ini' });
       return;

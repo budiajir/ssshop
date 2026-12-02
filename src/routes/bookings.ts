@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { db } from '../db/index.js';
 import { bookings } from '../db/schema.js';
 import { eq, and, sql } from 'drizzle-orm';
-import { getSessionsForDay, isOpenDay, MAX_QUOTA } from './sessions.js';
+import { resolveScheduleForDate, MAX_QUOTA } from './sessions.js';
 
 const router = Router();
 
@@ -61,15 +61,14 @@ router.post('/', async (req: Request, res: Response) => {
       return;
     }
 
-    const dayOfWeek = dateObj.getDay();
-    if (!isOpenDay(dayOfWeek)) {
+    const schedule = await resolveScheduleForDate(date);
+    if (!schedule.isOpen) {
       res.status(400).json({ error: 'Hari ini tutup. Pilih hari lain.' });
       return;
     }
 
     // Validate session exists
-    const sessions = getSessionsForDay(dayOfWeek);
-    const session = sessions.find(s => s.index === sessionIndex);
+    const session = schedule.sessions.find(s => s.index === sessionIndex);
     if (!session) {
       res.status(400).json({ error: 'Sesi tidak ditemukan untuk hari ini' });
       return;

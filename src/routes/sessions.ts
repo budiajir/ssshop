@@ -18,33 +18,59 @@ interface SessionInfo {
   type: 'weekday' | 'weekend';
 }
 
+// NOTE: Keep existing sessionIndex values stable (weekday Sesi Malam = 0, weekend Pagi/Siang = 0/1)
+// so any previously booked future sessions in the database remain mapped to the same time slot.
+const WEEKDAY_SESSIONS: readonly SessionInfo[] = [
+  {
+    index: 1,
+    name: 'Sesi Sore',
+    time: '15:00 – 18:00',
+    price: PRICE_WEEKDAY,
+    type: 'weekday',
+  },
+  {
+    index: 0,
+    name: 'Sesi Malam',
+    time: '18:00 – 21:00',
+    price: PRICE_WEEKDAY,
+    type: 'weekday',
+  },
+];
+
+const WEEKEND_SESSIONS: readonly SessionInfo[] = [
+  {
+    index: 0,
+    name: 'Sesi Pagi',
+    time: '09:00 – 12:00',
+    price: PRICE_WEEKEND,
+    type: 'weekend',
+  },
+  {
+    index: 1,
+    name: 'Sesi Siang',
+    time: '12:00 – 15:00',
+    price: PRICE_WEEKEND,
+    type: 'weekend',
+  },
+  {
+    index: 2,
+    name: 'Sesi Sore',
+    time: '15:00 – 18:00',
+    price: PRICE_WEEKEND,
+    type: 'weekend',
+  },
+  {
+    index: 3,
+    name: 'Sesi Malam',
+    time: '18:00 – 21:00',
+    price: PRICE_WEEKEND,
+    type: 'weekend',
+  },
+];
+
 function getSessionsForTemplate(template: string): SessionInfo[] {
-  if (template === 'weekend') {
-    return [
-      {
-        index: 0,
-        name: 'Sesi Pagi',
-        time: '09:00 – 12:00',
-        price: PRICE_WEEKEND,
-        type: 'weekend',
-      },
-      {
-        index: 1,
-        name: 'Sesi Siang',
-        time: '12:00 – 15:00',
-        price: PRICE_WEEKEND,
-        type: 'weekend',
-      },
-    ];
-  } else {
-    return [{
-      index: 0,
-      name: 'Sesi Malam',
-      time: '18:00 – 21:00',
-      price: PRICE_WEEKDAY,
-      type: 'weekday',
-    }];
-  }
+  const source = template === 'weekend' ? WEEKEND_SESSIONS : WEEKDAY_SESSIONS;
+  return source.map((session) => ({ ...session }));
 }
 
 function getSessionsForDay(dayOfWeek: number): SessionInfo[] {
@@ -52,30 +78,9 @@ function getSessionsForDay(dayOfWeek: number): SessionInfo[] {
     case 1: // Monday
     case 3: // Wednesday
     case 5: // Friday
-      return [{
-        index: 0,
-        name: 'Sesi Malam',
-        time: '18:00 – 21:00',
-        price: PRICE_WEEKDAY,
-        type: 'weekday',
-      }];
+      return getSessionsForTemplate('weekday');
     case 6: // Saturday
-      return [
-        {
-          index: 0,
-          name: 'Sesi Pagi',
-          time: '09:00 – 12:00',
-          price: PRICE_WEEKEND,
-          type: 'weekend',
-        },
-        {
-          index: 1,
-          name: 'Sesi Siang',
-          time: '12:00 – 15:00',
-          price: PRICE_WEEKEND,
-          type: 'weekend',
-        },
-      ];
+      return getSessionsForTemplate('weekend');
     default:
       return [];
   }
@@ -83,6 +88,40 @@ function getSessionsForDay(dayOfWeek: number): SessionInfo[] {
 
 function isOpenDay(dayOfWeek: number): boolean {
   return [1, 3, 5, 6].includes(dayOfWeek);
+}
+
+/**
+ * Resolves effective open status and available sessions for a date (YYYY-MM-DD),
+ * accounting for admin schedule overrides before falling back to routine rules.
+ */
+async function resolveScheduleForDate(date: string): Promise<{
+  dayOfWeek: number;
+  isOpen: boolean;
+  note: string | null;
+  sessions: SessionInfo[];
+}> {
+  const dateObj = new Date(date + 'T00:00:00');
+  const dayOfWeek = dateObj.getDay();
+
+  const [override] = await db
+    .select()
+    .from(scheduleOverrides)
+    .where(eq(scheduleOverrides.overrideDate, date))
+    .limit(1);
+
+  if (override) {
+    const isOpen = override.isOpen;
+    const note = override.note || null;
+    const sessions = isOpen ? getSessionsForTemplate(override.sessionTemplate || 'weekday') : [];
+    return { dayOfWeek, isOpen, note, sessions };
+  }
+
+  return {
+    dayOfWeek,
+    isOpen: isOpenDay(dayOfWeek),
+    note: null,
+    sessions: getSessionsForDay(dayOfWeek),
+  };
 }
 
 // ── GET /api/sessions?date=YYYY-MM-DD ──────────
@@ -103,29 +142,7 @@ router.get('/', async (req: Request, res: Response) => {
       return;
     }
 
-    const dayOfWeek = dateObj.getDay();
-
-    // Check for schedule overrides in database
-    const [override] = await db
-      .select()
-      .from(scheduleOverrides)
-      .where(eq(scheduleOverrides.overrideDate, date))
-      .limit(1);
-
-    let open = false;
-    let sessions: SessionInfo[] = [];
-    let note: string | null = null;
-
-    if (override) {
-      open = override.isOpen;
-      note = override.note || null;
-      if (open) {
-        sessions = getSessionsForTemplate(override.sessionTemplate || 'weekday');
-      }
-    } else {
-      open = isOpenDay(dayOfWeek);
-      sessions = getSessionsForDay(dayOfWeek);
-    }
+    const { dayOfWeek, isOpen: open, note, sessions } = await resolveScheduleForDate(date);
 
     if (!open || sessions.length === 0) {
       res.json({
@@ -296,4 +313,4 @@ router.get('/slots', async (req: Request, res: Response) => {
 });
 
 export default router;
-export { getSessionsForDay, isOpenDay, MAX_QUOTA, PRICE_WEEKDAY, PRICE_WEEKEND };
+export { getSessionsForDay, isOpenDay, resolveScheduleForDate, MAX_QUOTA, PRICE_WEEKDAY, PRICE_WEEKEND };

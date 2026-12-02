@@ -79,6 +79,13 @@
       'legend-closed': 'Tutup',
       'legend-full': 'Penuh',
 
+      // Schedule Info Card
+      'schedule-title': '📅 Jadwal Operasional',
+      'schedule-days-wd': 'Senin, Rabu, Jumat',
+      'schedule-days-we': 'Sabtu',
+      'schedule-days-closed': 'Selasa, Kamis, Minggu',
+      'schedule-closed': 'Tutup',
+
       // Step 2 Header
       'step2-title': 'Pilih Sesi',
       'step2-subtitle': 'Sesi tersedia untuk tanggal',
@@ -215,6 +222,13 @@
       'legend-available': 'Available',
       'legend-closed': 'Closed',
       'legend-full': 'Full',
+
+      // Schedule Info Card
+      'schedule-title': '📅 Operating Hours',
+      'schedule-days-wd': 'Monday, Wednesday, Friday',
+      'schedule-days-we': 'Saturday',
+      'schedule-days-closed': 'Tuesday, Thursday, Sunday',
+      'schedule-closed': 'Closed',
 
       // Step 2 Header
       'step2-title': 'Select Session',
