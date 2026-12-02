@@ -72,7 +72,7 @@
       'tab-claim-title': 'Gunakan Paket / Member',
       'tab-claim-subtitle': 'Booking tanpa bayar lagi',
       'tab-check-title': 'Cari Tiket Saya',
-      'tab-check-subtitle': 'Cek tiket & barcode kamu',
+      'tab-check-subtitle': 'Cek tiket & info booking kamu',
 
       // Step 1 Legend
       'legend-available': 'Tersedia',
@@ -130,7 +130,8 @@
       // Success
       'success-title': 'Booking Berhasil! 🎉',
       'success-subtitle': 'Terima kasih! Detail booking sudah dikirim ke email dan WhatsApp kamu.',
-      'btn-show-barcode': 'Tampilkan Barcode Tiket',
+      'ticket-note': 'Konfirmasi transfer via WhatsApp & tunjukkan info booking ini saat datang',
+      'btn-show-barcode': 'Kirim Bukti Transfer & Konfirmasi WA',
       'btn-share': 'Bagikan Info',
       'btn-new': 'Buat Booking Baru',
 
@@ -216,7 +217,7 @@
       'tab-claim-title': 'Use Package / Member',
       'tab-claim-subtitle': 'Book without paying again',
       'tab-check-title': 'Search My Ticket',
-      'tab-check-subtitle': 'Check your tickets & barcode',
+      'tab-check-subtitle': 'Check your tickets & booking info',
 
       // Step 1 Legend
       'legend-available': 'Available',
@@ -274,7 +275,8 @@
       // Success
       'success-title': 'Booking Successful! 🎉',
       'success-subtitle': 'Thank you! Your booking details have been sent to your email and WhatsApp.',
-      'btn-show-barcode': 'Show Ticket Barcode',
+      'ticket-note': 'Confirm your transfer via WhatsApp & show this booking info upon arrival',
+      'btn-show-barcode': 'Send Transfer Proof & Confirm via WA',
       'btn-share': 'Share Info',
       'btn-new': 'Create New Booking',
 
@@ -1121,16 +1123,6 @@
 
     $('#ticket-total').textContent = formatRupiah(totalAmount);
 
-    // Generate barcode lines
-    const barcodeContainer = document.querySelector('.barcode-lines');
-    let barcodeHtml = '';
-    for (let i = 0; i < 40; i++) {
-      const h = 10 + Math.random() * 20;
-      const w = Math.random() > 0.5 ? 2 : 3;
-      barcodeHtml += `<div class="barcode-line" style="height:${h}px;width:${w}px;"></div>`;
-    }
-    barcodeContainer.innerHTML = barcodeHtml;
-
     // Hide stepper
     $('#stepper').style.display = 'none';
 
@@ -1161,7 +1153,7 @@
 
     const waMessage = isClaim
       ? `Hi Ssshophaus Boulder! Saya ingin mengonfirmasi booking sesi menggunakan paket member saya:\n\n🎟️ *ID TIKET:* ${ticketId}\n👤 *Nama:* ${state.userName}\n📞 *WhatsApp:* +62${state.userWhatsApp}\n\n🛒 *RINCIAN KLAIM SESI:*\n---------------------\n${bookingItemDetails}\n🎒 *Add-ons:* ${addonText}\n💰 *TOTAL BAYAR (Add-ons):* ${formatRupiah(totalAmount)}\n\n(Mohon konfirmasi pendaftaran sesi ini di sistem admin Anda)`
-      : `Hi Ssshophaus Boulder! Saya ingin mengonfirmasi booking & mengirimkan bukti pembayaran:\n\n🎟️ *ID TIKET:* ${ticketId}\n👤 *Nama:* ${state.userName}\n📞 *WhatsApp:* +62${state.userWhatsApp}\n📧 *Email:* ${state.userEmail}\n\n🛒 *RINCIAN BOOKING:*\n---------------------\n${bookingItemDetails}\n🎒 *Add-ons:* ${addonText}\n💰 *TOTAL BAYAR:* ${formatRupiah(totalAmount)}\n\n(Mohon sertakan foto/screenshot struk bukti transfer/QRIS Anda di bawah chat ini)`;
+      : `Hi Ssshophaus Boulder! Saya ingin mengonfirmasi booking & mengirimkan bukti pembayaran:\n\n🎟️ *ID TIKET:* ${ticketId}\n👤 *Nama:* ${state.userName}\n📞 *WhatsApp:* +62${state.userWhatsApp}\n📧 *Email:* ${state.userEmail}\n\n🛒 *RINCIAN BOOKING:*\n---------------------\n${bookingItemDetails}\n🎒 *Add-ons:* ${addonText}\n💰 *TOTAL BAYAR:* ${formatRupiah(totalAmount)}\n\n(Mohon sertakan foto/screenshot struk bukti transfer Anda di bawah chat ini)`;
 
     const encodedMessage = encodeURIComponent(waMessage);
     const waUrl = `https://wa.me/${waPhone}?text=${encodedMessage}`;
