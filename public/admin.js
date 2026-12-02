@@ -518,6 +518,7 @@
         list.forEach(c => {
           const cleanWa = c.whatsapp.replace(/^(\+62|62|0)/, '');
           const waLink = `https://wa.me/62${cleanWa}?text=Halo%20${encodeURIComponent(c.name)},%20ini%20dari%20SS%20Climbing.%20Sesi%20climbing%20kamu%20pada%20tanggal%20${encodeURIComponent(c.bookingDate)}%20sudah%20terdaftar.`;
+          const emailInfo = c.email && c.email !== '-' ? ` | ✉️ ${c.email}` : '';
           
           let addonsHtml = '';
           if (c.addonShoes) addonsHtml += '<span class="addon-pill">👟 Sewa Sepatu</span>';
@@ -528,7 +529,7 @@
             <div class="climber-card">
               <div class="climber-details">
                 <span class="climber-name">${c.name}</span>
-                <span class="climber-wa">📱 +62 ${cleanWa} | ✉️ ${c.email}</span>
+                <span class="climber-wa">📱 +62 ${cleanWa}${emailInfo}</span>
                 <div class="climber-addons">
                   ${addonsHtml}
                 </div>

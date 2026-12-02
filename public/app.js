@@ -129,7 +129,7 @@
 
       // Success
       'success-title': 'Booking Berhasil! 🎉',
-      'success-subtitle': 'Terima kasih! Detail booking sudah dikirim ke email dan WhatsApp kamu.',
+      'success-subtitle': 'Terima kasih! Silakan kirim bukti transfer dan detail booking kamu via WhatsApp.',
       'ticket-note': 'Konfirmasi transfer via WhatsApp & tunjukkan info booking ini saat datang',
       'btn-show-barcode': 'Kirim Bukti Transfer & Konfirmasi WA',
       'btn-share': 'Bagikan Info',
@@ -274,7 +274,7 @@
 
       // Success
       'success-title': 'Booking Successful! 🎉',
-      'success-subtitle': 'Thank you! Your booking details have been sent to your email and WhatsApp.',
+      'success-subtitle': 'Thank you! Please send your transfer proof and booking details via WhatsApp.',
       'ticket-note': 'Confirm your transfer via WhatsApp & show this booking info upon arrival',
       'btn-show-barcode': 'Send Transfer Proof & Confirm via WA',
       'btn-share': 'Share Info',
@@ -733,7 +733,8 @@
   // ── Payment Review ─────────────────────────
   function renderPaymentReview() {
     $('#review-name').textContent = state.userName || '—';
-    $('#review-email').textContent = state.userEmail || '—';
+    const reviewEmail = $('#review-email');
+    if (reviewEmail) reviewEmail.textContent = state.userEmail || '—';
     $('#review-wa').textContent = state.userWhatsApp ? `+62${state.userWhatsApp}` : '—';
 
     const ticketPriceLabel = $('#review-ticket-price-label');
@@ -1153,7 +1154,7 @@
 
     const waMessage = isClaim
       ? `Hi Ssshophaus Boulder! Saya ingin mengonfirmasi booking sesi menggunakan paket member saya:\n\n🎟️ *ID TIKET:* ${ticketId}\n👤 *Nama:* ${state.userName}\n📞 *WhatsApp:* +62${state.userWhatsApp}\n\n🛒 *RINCIAN KLAIM SESI:*\n---------------------\n${bookingItemDetails}\n🎒 *Add-ons:* ${addonText}\n💰 *TOTAL BAYAR (Add-ons):* ${formatRupiah(totalAmount)}\n\n(Mohon konfirmasi pendaftaran sesi ini di sistem admin Anda)`
-      : `Hi Ssshophaus Boulder! Saya ingin mengonfirmasi booking & mengirimkan bukti pembayaran:\n\n🎟️ *ID TIKET:* ${ticketId}\n👤 *Nama:* ${state.userName}\n📞 *WhatsApp:* +62${state.userWhatsApp}\n📧 *Email:* ${state.userEmail}\n\n🛒 *RINCIAN BOOKING:*\n---------------------\n${bookingItemDetails}\n🎒 *Add-ons:* ${addonText}\n💰 *TOTAL BAYAR:* ${formatRupiah(totalAmount)}\n\n(Mohon sertakan foto/screenshot struk bukti transfer Anda di bawah chat ini)`;
+      : `Hi Ssshophaus Boulder! Saya ingin mengonfirmasi booking & mengirimkan bukti pembayaran:\n\n🎟️ *ID TIKET:* ${ticketId}\n👤 *Nama:* ${state.userName}\n📞 *WhatsApp:* +62${state.userWhatsApp}\n\n🛒 *RINCIAN BOOKING:*\n---------------------\n${bookingItemDetails}\n🎒 *Add-ons:* ${addonText}\n💰 *TOTAL BAYAR:* ${formatRupiah(totalAmount)}\n\n(Mohon sertakan foto/screenshot struk bukti transfer Anda di bawah chat ini)`;
 
     const encodedMessage = encodeURIComponent(waMessage);
     const waUrl = `https://wa.me/${waPhone}?text=${encodedMessage}`;
@@ -1166,12 +1167,10 @@
   // ── Form Validation ────────────────────────
   function validateForm() {
     const name = $('#input-name').value.trim();
-    const email = $('#input-email').value.trim();
     const wa = $('#input-whatsapp').value.trim();
 
     const errors = [];
     if (!name) errors.push('Nama lengkap harus diisi');
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('Email tidak valid');
     if (!wa || wa.length < 9) errors.push('Nomor WhatsApp tidak valid');
 
     if (errors.length > 0) {
@@ -1180,7 +1179,7 @@
     }
 
     state.userName = name;
-    state.userEmail = email;
+    state.userEmail = '-';
     state.userWhatsApp = wa;
     return true;
   }
@@ -1283,6 +1282,31 @@
 
     $('#btn-about-to-book').addEventListener('click', () => { bookNav.click(); });
     $('#btn-contact-to-book').addEventListener('click', () => { bookNav.click(); });
+
+    const logoBtn = $('#logo');
+    if (logoBtn) {
+      logoBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        navLinks.forEach(link => link.classList.remove('active'));
+        bookNav.classList.add('active');
+        aboutPanel.classList.remove('active');
+        contactPanel.classList.remove('active');
+
+        const hamburgerBtn = $('#hamburger-btn');
+        const headerNav = $('.header-nav');
+        if (hamburgerBtn && headerNav) {
+          hamburgerBtn.classList.remove('active');
+          headerNav.classList.remove('active');
+        }
+
+        const tabSingle = $('#tab-single');
+        if (tabSingle && state.bookingMode !== 'single') {
+          tabSingle.click();
+        }
+        stepper.style.display = 'flex';
+        goToStep(1);
+      });
+    }
 
     // ── Hamburger Menu Toggle for Mobile ──
     const hamburgerBtn = $('#hamburger-btn');
@@ -1616,7 +1640,8 @@
       $$('.package-card').forEach(c => c.classList.remove('selected'));
 
       $('#input-name').value = '';
-      $('#input-email').value = '';
+      const emailInput = $('#input-email');
+      if (emailInput) emailInput.value = '';
       $('#input-whatsapp').value = '';
       $('#addon-shoes').checked = false;
       $('#addon-chalk').checked = false;
@@ -1687,11 +1712,12 @@
                 
                 // Auto fill client details in Step 3
                 state.userName = pkg.name;
-                state.userEmail = pkg.email;
+                state.userEmail = pkg.email || '-';
                 state.userWhatsApp = pkg.whatsapp;
                 
                 $('#input-name').value = pkg.name;
-                $('#input-email').value = pkg.email;
+                const emailInput = $('#input-email');
+                if (emailInput) emailInput.value = pkg.email || '';
                 $('#input-whatsapp').value = pkg.whatsapp;
 
                 // Take them to the calendar wrapper to choose a date

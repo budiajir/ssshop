@@ -35,18 +35,14 @@ router.post('/', async (req: Request, res: Response) => {
     } = req.body;
 
     // ── Validation ───────────────────────────
-    if (!name || !email || !whatsapp || !date || sessionIndex === undefined) {
+    if (!name || !whatsapp || !date || sessionIndex === undefined) {
       res.status(400).json({
-        error: 'Field wajib: name, email, whatsapp, date, sessionIndex',
+        error: 'Field wajib: name, whatsapp, date, sessionIndex',
       });
       return;
     }
 
-    // Validate email format
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      res.status(400).json({ error: 'Format email tidak valid' });
-      return;
-    }
+    const normalizedEmail = (typeof email === 'string' && email.trim()) ? email.trim() : '-';
 
     // Validate WA number
     if (whatsapp.length < 9) {
@@ -124,7 +120,7 @@ router.post('/', async (req: Request, res: Response) => {
       .values({
         ticketId,
         name,
-        email,
+        email: normalizedEmail,
         whatsapp,
         bookingDate: date,
         sessionIndex,

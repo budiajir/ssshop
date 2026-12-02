@@ -41,17 +41,14 @@ router.post('/', async (req: Request, res: Response) => {
     } = req.body;
 
     // ── Validation ───────────────────────────
-    if (!name || !email || !whatsapp || !packageType) {
+    if (!name || !whatsapp || !packageType) {
       res.status(400).json({
-        error: 'Field wajib: name, email, whatsapp, packageType',
+        error: 'Field wajib: name, whatsapp, packageType',
       });
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      res.status(400).json({ error: 'Format email tidak valid' });
-      return;
-    }
+    const normalizedEmail = (typeof email === 'string' && email.trim()) ? email.trim() : '-';
 
     if (whatsapp.length < 9) {
       res.status(400).json({ error: 'Nomor WhatsApp terlalu pendek' });
@@ -101,7 +98,7 @@ router.post('/', async (req: Request, res: Response) => {
       .values({
         ticketId,
         name,
-        email,
+        email: normalizedEmail,
         whatsapp,
         packageType,
         packageName: pkg.name,
@@ -162,7 +159,7 @@ router.post('/', async (req: Request, res: Response) => {
               .values({
                 ticketId: bookingTicketId,
                 name,
-                email,
+                email: normalizedEmail,
                 whatsapp,
                 bookingDate: firstSessionDate,
                 sessionIndex: firstSessionIndex,
